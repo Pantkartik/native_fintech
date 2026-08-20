@@ -5,6 +5,7 @@ import {sql} from "./config/db.js"
 const app = express()
 
 const PORT = process.env.PORT || 5001
+app.use(express.json())
 
 async function initDB() {
     try {
@@ -24,8 +25,31 @@ async function initDB() {
 
     }
 }
+
 app.get('/', (req, res) => {
     res.send("Hello")
+})
+
+// route for user api transaction
+app.post('/api/transactions',async(req,res)=>{
+    try {
+         const {title,amount,category,user_id}=req.body;
+         if(!title || !category || !user_id || amount==undefined){
+            res.status(400).send("Something went wrong").log("there is a user error");
+         }
+
+         // inserting the transaction of user into the sql
+           const transaction = await sql`
+            INSERT INTO transactions(user_id,title,amount,category) 
+            VALUES(${user_id},${title},${amount},${category})
+            RETURNING * 
+         ` // THIS MEANS RETURNING EVERY FIELD
+         req.status(201).json(transaction[0])
+         
+    } catch (error) {
+        console.log("Error",{message:"INTERNAL ERROR"})
+        res.status(500).send("ERROR")
+    }
 })
 
 console.log("myport: ",process.env.PORT) // this will give undefined in console to fix this we post to the env
