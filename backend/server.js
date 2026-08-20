@@ -1,7 +1,7 @@
 import express from "express";
 import dotenv from "dotenv"
-dotenv.config()
 import {sql} from "./config/db.js"
+dotenv.config()
 const app = express()
 
 const PORT = process.env.PORT || 5001
@@ -29,6 +29,20 @@ async function initDB() {
 app.get('/', (req, res) => {
     res.send("Hello")
 })
+// get route for api/user
+app.get('/api/transactions/:userid',async(req,res)=>{
+    try {
+        const userid=req.params;
+       const transaction= await sql`
+        SELECT * FROM transactions WHERE user_id=${userid} ORDER BY created_at DESC
+        `
+        res.status(200).json(transaction)
+        
+    } catch (error) {
+        console.log("Error",{message:"INTERNAL ERROR"})
+        res.status(500).send("ERROR")
+    }
+})
 
 // route for user api transaction
 app.post('/api/transactions',async(req,res)=>{
@@ -45,7 +59,7 @@ app.post('/api/transactions',async(req,res)=>{
             RETURNING * 
          ` // THIS MEANS RETURNING EVERY FIELD
          req.status(201).json(transaction[0])
-         
+
     } catch (error) {
         console.log("Error",{message:"INTERNAL ERROR"})
         res.status(500).send("ERROR")
