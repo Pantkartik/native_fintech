@@ -1,4 +1,4 @@
-import express from "express";
+import express, { json } from "express";
 import dotenv from "dotenv"
 import {sql} from "./config/db.js"
 dotenv.config()
@@ -44,6 +44,24 @@ app.get('/api/transactions/:userid',async(req,res)=>{
     }
 })
 
+// delete route for duplicacy reduction
+app.delete('/api/transactions/:id',async (req,res)=>{
+    try {
+        const {id}= req.params
+       const result = await sql`
+        DELETE FROM transactions WHERE id=${id} RETURNING *
+
+        `
+        if(result.length()===0){
+            res.status(404).json({message:"transactions not found"})
+        }
+        req.status(200).json({message:"Deletion completed!"})
+    } catch (error) {
+        console.log("Error",{message:"INTERNAL ERROR"})
+        res.status(500).send("ERROR")
+    }
+
+})
 // route for user api transaction
 app.post('/api/transactions',async(req,res)=>{
     try {
