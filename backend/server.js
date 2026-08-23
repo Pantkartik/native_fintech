@@ -31,6 +31,7 @@ app.get('/', (req, res) => {
 })
 // get route for api/user
 app.get('/api/transactions/:userid',async(req,res)=>{
+
     try {
         const userid=req.params;
        const transaction= await sql`
@@ -84,6 +85,34 @@ app.post('/api/transactions',async(req,res)=>{
     }
 })
 
+// 
+app.get('/api/transactions/summary/:userId',async(req,res)=>{
+    try {
+        const {userid}= req.params;
+        const balanceResult = await sql`
+        SELECT COALESCE (SUM(amount),0) as balance FROM transactions WHERE user_id =${userid}
+        `
+        const incomeResult=await sql`
+            SELECT COALENSCE(SUM(amount),0)as income FROM transactions
+            WHERE user_id=${userid} AND amount>0
+        `
+         const expenseResult=await sql`
+            SELECT COALENSCE(SUM(amount),0)as expense FROM transactions
+            WHERE user_id=${userid} AND amount<0
+        `
+        res.status(200).json({
+            balance:balanceResult[0].balance,
+            income:incomeResult[0].income,
+            expenses:expenseResult[0].expenses,
+        })
+
+        
+            
+    } catch (error) {
+         console.log("Error",{message:"INTERNAL ERROR"})
+        res.status(500).send("ERROR")
+    }
+})
 console.log("myport: ",process.env.PORT) // this will give undefined in console to fix this we post to the env
 
 
